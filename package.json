@@ -1,0 +1,53 @@
+{
+  "name": "contextual",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Contextual — an AI-powered English PDF and Word reader with word-level contextual translation.",
+  "author": "Contextual",
+  "license": "MIT",
+  "main": "./out/main/index.js",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "npm run prepare:pdfjs && electron-vite dev",
+    "start": "electron-vite preview",
+    "build": "npm run prepare:pdfjs && npm run typecheck && electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "npm run build && node tests/e2e/run.mjs",
+    "dist": "npm run build && electron-builder",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:win": "npm run build && electron-builder --win",
+    "prepare:pdfjs": "node scripts/copy-pdfjs-assets.mjs",
+    "make:pdf": "node scripts/make-sample-pdf.mjs"
+  },
+  "dependencies": {
+    "mammoth": "^1.13.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/pdfkit": "^0.17.3",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "autoprefixer": "^10.4.21",
+    "electron": "^45.3.4",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "lucide-react": "^0.577.0",
+    "pdfjs-dist": "^6.5.438",
+    "pdfkit": "^0.20.2",
+    "playwright-core": "^1.65.1",
+    "postcss": "^8.5.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12",
+    "zustand": "^5.0.8"
+  }
+}

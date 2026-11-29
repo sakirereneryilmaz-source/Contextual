@@ -1,0 +1,557 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --c-canvas: 246 244 239;
+  --c-surface: 255 253 249;
+  --c-elevated: 255 255 255;
+  --c-sidebar: 241 238 231;
+  --c-ink: 30 31 28;
+  --c-muted: 112 111 102;
+  --c-faint: 154 152 141;
+  --c-line: 223 219 209;
+  --c-accent: 53 105 86;
+  --c-accent-strong: 38 82 66;
+  --c-accent-soft: 224 236 228;
+  --c-warm: 184 132 65;
+  --c-danger: 166 58 58;
+  --pdf-stage: 229 225 217;
+  --pdf-page: 255 255 255;
+  color-scheme: light;
+}
+
+html.dark {
+  --c-canvas: 20 22 20;
+  --c-surface: 27 30 27;
+  --c-elevated: 34 37 34;
+  --c-sidebar: 24 26 24;
+  --c-ink: 235 233 226;
+  --c-muted: 157 157 145;
+  --c-faint: 112 113 104;
+  --c-line: 49 53 48;
+  --c-accent: 127 180 160;
+  --c-accent-strong: 158 204 184;
+  --c-accent-soft: 39 58 50;
+  --c-warm: 207 162 97;
+  --c-danger: 218 112 112;
+  --pdf-stage: 12 14 12;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']):not(.force-light) {
+    --c-canvas: 20 22 20;
+    --c-surface: 27 30 27;
+    --c-elevated: 34 37 34;
+    --c-sidebar: 24 26 24;
+    --c-ink: 235 233 226;
+    --c-muted: 157 157 145;
+    --c-faint: 112 113 104;
+    --c-line: 49 53 48;
+    --c-accent: 127 180 160;
+    --c-accent-strong: 158 204 184;
+    --c-accent-soft: 39 58 50;
+    --c-warm: 207 162 97;
+    --c-danger: 218 112 112;
+    --pdf-stage: 12 14 12;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  background: rgb(var(--c-canvas));
+  color: rgb(var(--c-ink));
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+::selection {
+  background: rgb(214 183 122 / 0.42);
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-app-region: no-drag;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role='button']:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgb(var(--c-accent) / 0.75);
+  outline-offset: 2px;
+}
+
+.app-drag-region {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.platform-darwin .app-drag-region {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag,
+.app-drag-region button,
+.app-drag-region input,
+.app-drag-region select,
+.app-drag-region a,
+.app-drag-region [role='button'] {
+  -webkit-app-region: no-drag;
+}
+
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--c-muted) / 0.24);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--c-muted) / 0.38);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+.thin-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  border-width: 2px;
+}
+
+/* -------------------------------------------------------------------------
+   PDF.js 6 text layer. These rules mirror the upstream viewer styles. The
+   text is transparent and selectable; word hit-testing is performed from
+   measured Range rectangles rather than by attaching listeners to fragments.
+   ------------------------------------------------------------------------- */
+
+.pdf-page {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  position: relative;
+  background: rgb(var(--pdf-page));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 12px 32px rgb(0 0 0 / 0.13);
+  border-radius: 2px;
+  overflow: hidden;
+  flex: none;
+}
+
+.pdf-page canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.pdf-page-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--pdf-page));
+}
+
+.textLayer {
+  color-scheme: only light;
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 2;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.textLayer .markedContent {
+  display: contents;
+}
+
+.textLayer span[role='img'] {
+  user-select: none;
+  cursor: default;
+}
+
+.textLayer ::selection {
+  background: rgb(219 178 92 / 0.4);
+  color: transparent;
+}
+
+.textLayer br::selection {
+  background: transparent;
+}
+
+.textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+
+.pdf-highlight-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.word-highlight {
+  position: absolute;
+  border-radius: 2px;
+  background: rgb(var(--c-accent) / 0.12);
+  box-shadow: inset 0 -1.5px 0 rgb(var(--c-accent) / 0.55);
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.word-highlight.is-hover {
+  background: rgb(205 170 94 / 0.22);
+  box-shadow: inset 0 -1.5px 0 rgb(178 131 43 / 0.65);
+}
+
+.word-highlight.is-active {
+  background: rgb(var(--c-accent) / 0.2);
+  box-shadow: inset 0 -2px 0 rgb(var(--c-accent) / 0.85);
+}
+
+.search-highlight {
+  position: absolute;
+  border-radius: 2px;
+  background: rgb(228 183 83 / 0.32);
+  box-shadow: inset 0 0 0 1px rgb(177 129 35 / 0.3);
+}
+
+/* -------------------------------------------------------------------------
+   Word (.docx) reading surface. Mammoth emits a small, structural subset of
+   HTML, so the paper simply styles those elements directly.
+   ------------------------------------------------------------------------- */
+
+.docx-paper {
+  --docx-ink: 32 33 29;
+  width: min(100%, 768px);
+  min-height: 100%;
+  padding: 62px 74px 92px;
+  background: rgb(var(--pdf-page));
+  color: rgb(var(--docx-ink));
+  border-radius: 3px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 12px 32px rgb(0 0 0 / 0.13);
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  font-size: 17px;
+  line-height: 1.72;
+  overflow-wrap: break-word;
+}
+
+.docx-content > :first-child {
+  margin-top: 0;
+}
+
+.docx-content p {
+  margin: 0 0 0.95em;
+}
+
+.docx-content h1,
+.docx-content h2,
+.docx-content h3,
+.docx-content h4,
+.docx-content h5,
+.docx-content h6 {
+  margin: 1.5em 0 0.55em;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.docx-content h1 {
+  font-size: 1.72em;
+}
+
+.docx-content h2 {
+  font-size: 1.38em;
+}
+
+.docx-content h3 {
+  font-size: 1.18em;
+}
+
+.docx-content h4,
+.docx-content h5,
+.docx-content h6 {
+  font-size: 1em;
+}
+
+.docx-content ul,
+.docx-content ol {
+  margin: 0 0 1em;
+  padding-left: 1.5em;
+}
+
+.docx-content ul {
+  list-style: disc;
+}
+
+.docx-content ol {
+  list-style: decimal;
+}
+
+.docx-content li {
+  margin-bottom: 0.35em;
+}
+
+.docx-content li > p {
+  margin-bottom: 0.35em;
+}
+
+.docx-content blockquote {
+  margin: 1em 0;
+  padding: 0.15em 0 0.15em 1em;
+  border-left: 3px solid rgb(var(--docx-ink) / 0.18);
+  color: rgb(var(--docx-ink) / 0.78);
+  font-style: italic;
+}
+
+.docx-content a {
+  color: rgb(38 82 66);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.docx-content strong,
+.docx-content b {
+  font-weight: 650;
+}
+
+.docx-content table {
+  width: 100%;
+  margin: 1em 0;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+
+.docx-content th,
+.docx-content td {
+  border: 1px solid rgb(var(--docx-ink) / 0.16);
+  padding: 0.45em 0.6em;
+  text-align: left;
+  vertical-align: top;
+}
+
+.docx-content th {
+  background: rgb(var(--docx-ink) / 0.045);
+  font-weight: 650;
+}
+
+.docx-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+.docx-content hr {
+  margin: 1.6em 0;
+  border: 0;
+  border-top: 1px solid rgb(var(--docx-ink) / 0.18);
+}
+
+.docx-content sup,
+.docx-content sub {
+  line-height: 0;
+}
+
+mark.docx-search-hit {
+  background: rgb(228 183 83 / 0.38);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0;
+}
+
+mark.docx-search-hit.is-current {
+  background: rgb(216 158 40 / 0.52);
+  box-shadow: 0 0 0 1px rgb(158 112 20 / 0.5);
+}
+
+@media (max-width: 900px) {
+  .docx-paper {
+    padding: 44px 40px 72px;
+  }
+}
+
+/* Vocabulary in-text highlights */
+mark.vocab-highlight {
+  background: transparent;
+  color: inherit;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+mark.vocab-highlight.vocab-learning {
+  background: rgb(245 158 11 / 0.16);
+  box-shadow: inset 0 -2px 0 rgb(245 158 11 / 0.7);
+}
+
+mark.vocab-highlight.vocab-learning:hover {
+  background: rgb(245 158 11 / 0.28);
+}
+
+mark.vocab-highlight.vocab-learned {
+  background: rgb(var(--c-accent) / 0.12);
+  box-shadow: inset 0 -1.5px 0 rgb(var(--c-accent) / 0.5);
+}
+
+mark.vocab-highlight.vocab-learned:hover {
+  background: rgb(var(--c-accent) / 0.22);
+}
+
+/* Subtle off-white paper grain without external images. */
+.reader-stage {
+  background-color: var(--pdf-stage);
+  background-image:
+    radial-gradient(circle at 20% 20%, rgb(255 255 255 / 0.18), transparent 35%),
+    radial-gradient(circle at 80% 70%, rgb(0 0 0 / 0.03), transparent 40%);
+}
+
+.popover-enter {
+  animation: popover-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top center;
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgb(var(--c-line) / 0.35) 25%,
+    rgb(var(--c-line) / 0.7) 37%,
+    rgb(var(--c-line) / 0.35) 63%
+  );
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.page-fade-enter {
+  animation: page-fade 220ms ease;
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
