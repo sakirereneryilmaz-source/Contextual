@@ -5,6 +5,7 @@ import type {
   AppInfo,
   AppSettings,
   ContextualApi,
+  CreateDocumentFromTextInput,
   DocumentContent,
   DocumentRecord,
   ExplainSentenceInput,
@@ -62,6 +63,8 @@ const api: ContextualApi = {
       invoke<{ document: DocumentRecord; isNew: boolean } | null>(IPC.openPdf),
     openFromPath: (filePath: string) =>
       invoke<{ document: DocumentRecord; isNew: boolean }>(IPC.documentsOpenPath, filePath),
+    createFromText: (input: CreateDocumentFromTextInput) =>
+      invoke<{ document: DocumentRecord; isNew: boolean }>(IPC.documentsCreateFromText, input),
     list: () => invoke<DocumentRecord[]>(IPC.documentsList),
     get: (documentId: number) => invoke<DocumentRecord>(IPC.documentsGet, documentId),
     updateMetadata: (input) =>

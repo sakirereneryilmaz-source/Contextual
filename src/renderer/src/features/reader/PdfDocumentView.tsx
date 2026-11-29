@@ -26,6 +26,7 @@ interface PdfDocumentViewProps {
   initialScrollRatio: number
   activeWord: ActiveWord | null
   searchQuery: string
+  vocabHighlights?: Array<{ word: string; status: 'learning' | 'learned' }>
   onHover: (hover: WordHover | null) => void
   onPositionChange: (pageNumber: number, scrollRatio: number) => void
   onTextLayerState: (pageNumber: number, hasText: boolean) => void
@@ -46,6 +47,7 @@ export const PdfDocumentView = forwardRef<PdfDocumentViewHandle, PdfDocumentView
       initialScrollRatio,
       activeWord,
       searchQuery,
+      vocabHighlights,
       onHover,
       onPositionChange,
       onTextLayerState,
@@ -216,6 +218,7 @@ export const PdfDocumentView = forwardRef<PdfDocumentViewHandle, PdfDocumentView
                 fallbackSize={firstPageSize}
                 activeWord={activeWord}
                 searchQuery={searchQuery}
+                vocabHighlights={vocabHighlights}
                 onHover={onHover}
                 onTextLayerState={onTextLayerState}
               />

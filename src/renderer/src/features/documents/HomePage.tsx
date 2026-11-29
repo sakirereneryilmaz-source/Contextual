@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookMarked,
   Clock,
+  FilePlus2,
   FileText,
   Flame,
   GraduationCap,
@@ -26,6 +27,7 @@ import { ProgressBar } from '../../components/ui/ProgressBar'
 import { Badge } from '../../components/ui/Badge'
 import { getGreeting } from '../../utils/format'
 import { formatRelativeDate, formatNumber } from '../../utils/format'
+import { PasteTextModal } from './PasteTextModal'
 
 function StatCard({
   label,
@@ -63,6 +65,7 @@ export function HomePage(): JSX.Element {
   const openPdf = useOpenPdf()
   const [stats, setStats] = useState<VocabularyStats | null>(null)
   const [readingStats, setReadingStats] = useState<ReadingStatsSummary | null>(null)
+  const [showPasteModal, setShowPasteModal] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -96,10 +99,16 @@ export function HomePage(): JSX.Element {
         title={`${getGreeting()}.`}
         description="Open an English PDF or Word document, read naturally, and let context do the work."
         actions={
-          <Button variant="primary" onClick={() => void openPdf()} loading={opening} data-testid="open-pdf">
-            <Plus size={15} aria-hidden />
-            Belge Aç (PDF, Word)
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={() => setShowPasteModal(true)}>
+              <FilePlus2 size={15} aria-hidden />
+              Metin Yapıştır
+            </Button>
+            <Button variant="primary" onClick={() => void openPdf()} loading={opening} data-testid="open-pdf">
+              <Plus size={15} aria-hidden />
+              Belge Aç (PDF, Word)
+            </Button>
+          </div>
         }
       />
 
@@ -347,6 +356,8 @@ export function HomePage(): JSX.Element {
           </section>
         </div>
       </div>
+
+      <PasteTextModal open={showPasteModal} onClose={() => setShowPasteModal(false)} />
     </div>
   )
 }

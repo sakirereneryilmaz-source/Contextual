@@ -47,10 +47,19 @@ const MAX_MB = Math.round(PDF_LIMITS.maxBytes / (1024 * 1024))
 
 export async function validateDocumentFile(filePath: string): Promise<ValidatedDocumentFile> {
   const extension = extname(filePath).toLowerCase()
-  if (extension !== '.pdf' && extension !== '.docx' && extension !== '.doc') {
-    throw new AppError('INVALID_DOCUMENT', 'Only PDF and Word (.docx, .doc) documents can be opened.')
+  if (
+    extension !== '.pdf' &&
+    extension !== '.docx' &&
+    extension !== '.doc' &&
+    extension !== '.txt' &&
+    extension !== '.md'
+  ) {
+    throw new AppError(
+      'INVALID_DOCUMENT',
+      'Only PDF, Word (.docx, .doc), and text (.txt, .md) documents can be opened.'
+    )
   }
-  const kind = extension === '.docx' || extension === '.doc' ? 'docx' : 'pdf'
+  const kind = extension === '.pdf' ? 'pdf' : 'docx'
 
   let stat
   try {
@@ -96,13 +105,17 @@ export async function validateDocumentFile(filePath: string): Promise<ValidatedD
 
 export async function chooseDocumentFile(_window?: BrowserWindow | null): Promise<string | null> {
   const options: OpenDialogOptions = {
-    title: 'Belge Aç (PDF, Word)',
+    title: 'Belge Aç (PDF, Word, Metin)',
     buttonLabel: 'Aç',
     properties: ['openFile', 'dontAddToRecent'],
     filters: [
-      { name: 'Desteklenen Belgeler (*.pdf, *.docx, *.doc)', extensions: ['pdf', 'docx', 'doc'] },
+      {
+        name: 'Desteklenen Belgeler (*.pdf, *.docx, *.doc, *.txt, *.md)',
+        extensions: ['pdf', 'docx', 'doc', 'txt', 'md']
+      },
       { name: 'Word Belgeleri (*.docx, *.doc)', extensions: ['docx', 'doc'] },
       { name: 'PDF Belgeleri (*.pdf)', extensions: ['pdf'] },
+      { name: 'Metin & Markdown (*.txt, *.md)', extensions: ['txt', 'md'] },
       { name: 'Tüm Dosyalar (*.*)', extensions: ['*'] }
     ]
   }

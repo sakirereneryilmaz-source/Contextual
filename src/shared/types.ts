@@ -3,6 +3,7 @@ import type {
   AppInfoSchema,
   AppSettings,
   AIConfigUpdate,
+  CreateDocumentFromTextInput,
   DocumentContent,
   DocumentKind,
   DocumentRecord,
@@ -31,6 +32,7 @@ import type { TranslationLookupResponse } from './schemas/translation'
 export type {
   AppSettings,
   AIConfigUpdate,
+  CreateDocumentFromTextInput,
   DocumentContent,
   DocumentKind,
   DocumentRecord,
@@ -85,6 +87,7 @@ export interface ContextualApi {
   documents: {
     openFromDialog(): Promise<IpcResult<OpenPdfResult | null>>
     openFromPath(filePath: string): Promise<IpcResult<OpenPdfResult>>
+    createFromText(input: CreateDocumentFromTextInput): Promise<IpcResult<OpenPdfResult>>
     list(): Promise<IpcResult<DocumentRecord[]>>
     get(documentId: number): Promise<IpcResult<DocumentRecord>>
     updateMetadata(input: {

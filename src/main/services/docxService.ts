@@ -184,9 +184,69 @@ function extractDocBinary(buffer: Buffer): ExtractedDocx {
 /**
  * Convert any Word (.docx or .doc) file into readable HTML plus plain text.
  */
+export function plainTextToHtml(rawText: string, isMarkdown = false): ExtractedDocx {
+  const normalized = rawText.replace(/\r\n/g, '\n').trim()
+  if (!normalized) {
+    return {
+      html: '<p>Empty document.</p>',
+      text: '',
+      warnings: []
+    }
+  }
+
+  const blocks = normalized.split(/\n{2,}/)
+  const htmlParts: string[] = []
+
+  for (const block of blocks) {
+    const trimmed = block.trim()
+    if (!trimmed) continue
+
+    if (isMarkdown) {
+      if (trimmed.startsWith('### ')) {
+        htmlParts.push(`<h3>${escapeHtml(trimmed.slice(4).trim())}</h3>`)
+        continue
+      }
+      if (trimmed.startsWith('## ')) {
+        htmlParts.push(`<h2>${escapeHtml(trimmed.slice(3).trim())}</h2>`)
+        continue
+      }
+      if (trimmed.startsWith('# ')) {
+        htmlParts.push(`<h1>${escapeHtml(trimmed.slice(2).trim())}</h1>`)
+        continue
+      }
+      if (trimmed.startsWith('> ')) {
+        const quoteText = trimmed
+          .split('\n')
+          .map((line) => line.replace(/^>\s?/, ''))
+          .join('\n')
+        htmlParts.push(`<blockquote><p>${escapeHtml(quoteText).replace(/\n/g, '<br />')}</p></blockquote>`)
+        continue
+      }
+      const lines = trimmed.split('\n')
+      if (lines.every((l) => /^[-*]\s+/.test(l.trim()))) {
+        const items = lines.map((l) => `<li>${escapeHtml(l.trim().replace(/^[-*]\s+/, ''))}</li>`).join('')
+        htmlParts.push(`<ul>${items}</ul>`)
+        continue
+      }
+    }
+
+    htmlParts.push(`<p>${escapeHtml(trimmed).replace(/\n/g, '<br />')}</p>`)
+  }
+
+  return {
+    html: htmlParts.join('\n'),
+    text: normalized,
+    warnings: []
+  }
+}
+
 export async function extractDocx(filePath: string): Promise<ExtractedDocx> {
   const ext = extname(filePath).toLowerCase()
   const buffer = await fs.readFile(filePath)
+
+  if (ext === '.txt' || ext === '.md') {
+    return plainTextToHtml(buffer.toString('utf8'), ext === '.md')
+  }
 
   if (ext === '.docx') {
     try {

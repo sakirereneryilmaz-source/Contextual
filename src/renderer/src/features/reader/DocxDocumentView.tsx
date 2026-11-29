@@ -17,12 +17,19 @@ export interface DocxDocumentViewHandle {
   scrollToRatio: (ratio: number) => void
 }
 
+export interface ReaderTypography {
+  fontSize: number
+  lineHeight: number
+  paperTheme: 'default' | 'sepia' | 'dark'
+}
+
 interface DocxDocumentViewProps {
   html: string
   searchQuery: string
   activeMatchIndex: number
   initialScrollRatio: number
   vocabHighlights?: Array<{ word: string; status: 'learning' | 'learned' }>
+  typography?: ReaderTypography
   onHover: (hover: WordHover | null) => void
   onPositionChange: (ratio: number) => void
   onMatchCountChange?: (count: number) => void
@@ -217,6 +224,7 @@ export const DocxDocumentView = forwardRef<DocxDocumentViewHandle, DocxDocumentV
       activeMatchIndex,
       initialScrollRatio,
       vocabHighlights,
+      typography,
       onHover,
       onPositionChange,
       onMatchCountChange
@@ -355,6 +363,22 @@ export const DocxDocumentView = forwardRef<DocxDocumentViewHandle, DocxDocumentV
           <article
             ref={contentRef}
             className="docx-paper docx-content"
+            style={{
+              fontSize: typography ? `${typography.fontSize}px` : undefined,
+              lineHeight: typography ? String(typography.lineHeight) : undefined,
+              backgroundColor:
+                typography?.paperTheme === 'sepia'
+                  ? '#f5ebd6'
+                  : typography?.paperTheme === 'dark'
+                    ? '#1b1d22'
+                    : undefined,
+              color:
+                typography?.paperTheme === 'sepia'
+                  ? '#3e2f1c'
+                  : typography?.paperTheme === 'dark'
+                    ? '#d7dbe0'
+                    : undefined
+            }}
             dangerouslySetInnerHTML={{ __html: html }}
             data-testid="docx-content"
           />

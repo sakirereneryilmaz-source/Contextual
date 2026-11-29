@@ -280,6 +280,16 @@ textarea:focus-visible {
   box-shadow: inset 0 -1.5px 0 rgb(178 131 43 / 0.65);
 }
 
+.word-highlight.vocab-learning {
+  background: rgb(245 158 11 / 0.16);
+  box-shadow: inset 0 -2px 0 rgb(245 158 11 / 0.72);
+}
+
+.word-highlight.vocab-learned {
+  background: rgb(var(--c-accent) / 0.11);
+  box-shadow: inset 0 -1.5px 0 rgb(var(--c-accent) / 0.48);
+}
+
 .word-highlight.is-active {
   background: rgb(var(--c-accent) / 0.2);
   box-shadow: inset 0 -2px 0 rgb(var(--c-accent) / 0.85);

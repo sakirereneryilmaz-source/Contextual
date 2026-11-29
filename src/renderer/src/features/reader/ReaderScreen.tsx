@@ -13,6 +13,7 @@ import {
   Minimize2,
   RotateCcw,
   Search,
+  Type,
   X,
   ZoomIn,
   ZoomOut
@@ -30,7 +31,7 @@ import { Modal } from '../../components/ui/Modal'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { Spinner } from '../../components/ui/Spinner'
 import { cn } from '../../utils/cn'
-import { DocxDocumentView, type DocxDocumentViewHandle } from './DocxDocumentView'
+import { DocxDocumentView, type DocxDocumentViewHandle, type ReaderTypography } from './DocxDocumentView'
 import { PdfDocumentView, type PdfDocumentViewHandle } from './PdfDocumentView'
 import { TranslationPopup } from './TranslationPopup'
 import type { WordHover } from './PdfPage'
@@ -82,6 +83,27 @@ export function ReaderScreen({ documentId }: { documentId: number }): JSX.Elemen
   const [passwordDraft, setPasswordDraft] = useState('')
   const [vocabEntries, setVocabEntries] = useState<Array<{ word: string; status: 'learning' | 'learned' }>>([])
   const [showVocabHighlights, setShowVocabHighlights] = useState(true)
+  const [showTypographyMenu, setShowTypographyMenu] = useState(false)
+  const [typography, setTypography] = useState<ReaderTypography>(() => {
+    try {
+      const saved = window.localStorage.getItem('contextual:reader-typography')
+      if (saved) return JSON.parse(saved) as ReaderTypography
+    } catch {
+      // ignore storage errors
+    }
+    return { fontSize: 17, lineHeight: 1.75, paperTheme: 'default' }
+  })
+  const updateTypography = useCallback((patch: Partial<ReaderTypography>) => {
+    setTypography((prev) => {
+      const next = { ...prev, ...patch }
+      try {
+        window.localStorage.setItem('contextual:reader-typography', JSON.stringify(next))
+      } catch {
+        // ignore
+      }
+      return next
+    })
+  }, [])
   const [sessionSeconds, setSessionSeconds] = useState(0)
   const sessionStartTimeRef = useRef(Date.now())
   const lastRecordedSecondsRef = useRef(0)
@@ -649,6 +671,106 @@ export function ReaderScreen({ documentId }: { documentId: number }): JSX.Elemen
             <Highlighter size={15} />
           </IconButton>
 
+          {isDocx ? (
+            <div className="relative">
+              <IconButton
+                aria-label="Okuma Görünümü (Aa)"
+                title="Okuma Görünümü (Aa)"
+                className={cn('h-8 w-8', showTypographyMenu && 'bg-accent-soft text-accent-strong')}
+                onClick={() => setShowTypographyMenu((prev) => !prev)}
+              >
+                <Type size={15} />
+              </IconButton>
+              {showTypographyMenu ? (
+                <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-line bg-elevated p-3.5 shadow-lg">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-faint">
+                      Okuma Görünümü
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowTypographyMenu(false)}
+                      className="text-faint hover:text-ink"
+                      aria-label="Kapat"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <span className="mb-1 block text-[10.5px] text-muted">Yazı Boyutu</span>
+                      <div className="grid grid-cols-4 gap-1">
+                        {[15, 17, 19, 22].map((size) => (
+                          <button
+                            key={size}
+                            type="button"
+                            onClick={() => updateTypography({ fontSize: size })}
+                            className={cn(
+                              'rounded-md border py-1 text-[11px] font-medium transition-colors',
+                              typography.fontSize === size
+                                ? 'border-accent bg-accent-soft text-accent-strong'
+                                : 'border-line bg-surface text-muted hover:text-ink'
+                            )}
+                          >
+                            {size}px
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <span className="mb-1 block text-[10.5px] text-muted">Satır Aralığı</span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {[
+                          { label: 'Sıkı', value: 1.5 },
+                          { label: 'Normal', value: 1.75 },
+                          { label: 'Geniş', value: 2.0 }
+                        ].map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => updateTypography({ lineHeight: opt.value })}
+                            className={cn(
+                              'rounded-md border py-1 text-[11px] font-medium transition-colors',
+                              typography.lineHeight === opt.value
+                                ? 'border-accent bg-accent-soft text-accent-strong'
+                                : 'border-line bg-surface text-muted hover:text-ink'
+                            )}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <span className="mb-1 block text-[10.5px] text-muted">Sayfa Zemini</span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {[
+                          { label: 'Varsayılan', value: 'default' as const },
+                          { label: 'Sepya', value: 'sepia' as const },
+                          { label: 'Koyu', value: 'dark' as const }
+                        ].map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => updateTypography({ paperTheme: opt.value })}
+                            className={cn(
+                              'rounded-md border py-1 text-[11px] font-medium transition-colors',
+                              typography.paperTheme === opt.value
+                                ? 'border-accent bg-accent-soft text-accent-strong'
+                                : 'border-line bg-surface text-muted hover:text-ink'
+                            )}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {!isDocx ? (
             <>
               <IconButton
@@ -730,6 +852,7 @@ export function ReaderScreen({ documentId }: { documentId: number }): JSX.Elemen
               activeMatchIndex={activeMatchIndex}
               initialScrollRatio={initialPosition.ratio}
               vocabHighlights={showVocabHighlights ? vocabEntries : []}
+              typography={typography}
               onHover={setHover}
               onPositionChange={(ratio) => handlePositionChange(1, ratio)}
             />
@@ -744,6 +867,7 @@ export function ReaderScreen({ documentId }: { documentId: number }): JSX.Elemen
               initialScrollRatio={initialPosition.ratio}
               activeWord={activeWord}
               searchQuery={searchOpen ? searchQuery : ''}
+              vocabHighlights={showVocabHighlights ? vocabEntries : []}
               onHover={setHover}
               onPositionChange={handlePositionChange}
               onTextLayerState={() => undefined}

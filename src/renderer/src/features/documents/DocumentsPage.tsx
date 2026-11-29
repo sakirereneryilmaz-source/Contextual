@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 import { useMemo, useState } from 'react'
 import {
   ArrowUpRight,
+  FilePlus2,
   FileText,
   LibraryBig,
   Plus,
@@ -26,6 +27,7 @@ import { Badge } from '../../components/ui/Badge'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { formatBytes, formatDate, formatRelativeDate } from '../../utils/format'
 import { cn } from '../../utils/cn'
+import { PasteTextModal } from './PasteTextModal'
 
 type SortKey = 'recent' | 'title' | 'pages'
 
@@ -117,6 +119,7 @@ export function DocumentsPage(): JSX.Element {
   const [sort, setSort] = useState<SortKey>('recent')
   const [pendingRemoval, setPendingRemoval] = useState<DocumentRecord | null>(null)
   const [removing, setRemoving] = useState(false)
+  const [showPasteModal, setShowPasteModal] = useState(false)
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -161,10 +164,16 @@ export function DocumentsPage(): JSX.Element {
         title="Documents"
         description="PDF and Word documents you have opened. Files stay where they are; Contextual only stores reading metadata, vocabulary, and progress."
         actions={
-          <Button variant="primary" onClick={() => void openPdf()} loading={opening} data-testid="open-pdf">
-            <Plus size={15} aria-hidden />
-            Belge Aç (PDF, Word)
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={() => setShowPasteModal(true)}>
+              <FilePlus2 size={15} aria-hidden />
+              Metin Yapıştır
+            </Button>
+            <Button variant="primary" onClick={() => void openPdf()} loading={opening} data-testid="open-pdf">
+              <Plus size={15} aria-hidden />
+              Belge Aç (PDF, Word)
+            </Button>
+          </div>
         }
       />
 
@@ -274,6 +283,8 @@ export function DocumentsPage(): JSX.Element {
         destructive
         busy={removing}
       />
+
+      <PasteTextModal open={showPasteModal} onClose={() => setShowPasteModal(false)} />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import {
   ApiKeyInputSchema,
   AppInfoSchema,
   CancelLookupSchema,
+  CreateDocumentFromTextSchema,
   DocumentMetadataUpdateSchema,
   ExplainSentenceInputSchema,
   FlashcardReviewInputSchema,
@@ -145,6 +146,10 @@ export function registerIpcHandlers(
 
   handle(IPC.documentsOpenPath, z.string().min(1), (filePath) =>
     services.documents.openFromPath(filePath)
+  )
+
+  handle(IPC.documentsCreateFromText, CreateDocumentFromTextSchema, (input) =>
+    services.documents.createFromText(input)
   )
 
   handle(IPC.documentsList, null, () => services.documents.list())

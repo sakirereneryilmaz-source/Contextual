@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import type { BrowserWindow } from 'electron'
 import type {
+  CreateDocumentFromTextInput,
   DocumentContent,
   DocumentRecord,
   OpenPdfResult,
@@ -10,7 +12,7 @@ import type { DocumentMetadataUpdateSchema } from '@shared/schemas/domain'
 import type { z } from 'zod'
 import { AppError } from '../errors'
 import type { DatabaseService } from './databaseService'
-import { extractDocx, type ExtractedDocx } from './docxService'
+import { extractDocx, plainTextToHtml, type ExtractedDocx } from './docxService'
 import {
   assertReadablePdf,
   chooseDocumentFile,
@@ -124,6 +126,54 @@ export class DocumentService {
 
   async openFromPath(filePath: string): Promise<OpenPdfResult> {
     return this.importFromFilePath(filePath)
+  }
+
+  createFromText(input: CreateDocumentFromTextInput): OpenPdfResult {
+    const cleanTitle = input.title.trim().slice(0, 300) || 'Pasted Article'
+    const cleanText = input.text.replace(/\r\n/g, '\n').trim()
+    if (!cleanText) {
+      throw new AppError('INVALID_DOCUMENT', 'The pasted text is empty.')
+    }
+
+    const hash = createHash('sha256').update(cleanText, 'utf8').digest('hex')
+    const timestamp = nowIso()
+
+    const existing = this.db
+      .prepare('SELECT * FROM documents WHERE file_hash = ?')
+      .get(hash) as DocumentRow | undefined
+
+    if (existing) {
+      this.db
+        .prepare('UPDATE documents SET title = ?, last_opened_at = ?, updated_at = ? WHERE id = ?')
+        .run(cleanTitle, timestamp, timestamp, existing.id)
+      return { document: this.getById(existing.id), isNew: false }
+    }
+
+    const content = plainTextToHtml(cleanText, true)
+    const fileSize = Buffer.byteLength(cleanText, 'utf8')
+    const safeFileName = `${cleanTitle.replace(/[^a-zA-Z0-9-_ ]/g, '').trim().slice(0, 80) || 'article'}.txt`
+
+    const info = this.db
+      .prepare(
+        `INSERT INTO documents (
+           title, file_name, file_path, file_hash, file_size,
+           kind, page_count, has_text_layer, created_at, updated_at, last_opened_at
+         ) VALUES (?, ?, ?, ?, ?, 'docx', 1, 1, ?, ?, ?)`
+      )
+      .run(
+        cleanTitle,
+        safeFileName,
+        `inline://${hash}`,
+        hash,
+        fileSize,
+        timestamp,
+        timestamp,
+        timestamp
+      )
+
+    const documentId = Number(info.lastInsertRowid)
+    this.storeDocxContent(documentId, content)
+    return { document: this.getById(documentId), isNew: true }
   }
 
   async importFromFilePath(filePath: string): Promise<OpenPdfResult> {

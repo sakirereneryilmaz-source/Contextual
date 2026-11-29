@@ -39,6 +39,7 @@ interface PdfPageProps {
   fallbackSize: { width: number; height: number }
   activeWord: ActiveWord | null
   searchQuery: string
+  vocabHighlights?: Array<{ word: string; status: 'learning' | 'learned' }>
   onHover: (hover: WordHover | null) => void
   onTextLayerState?: (pageNumber: number, hasText: boolean) => void
 }
@@ -50,6 +51,7 @@ export function PdfPage({
   fallbackSize,
   activeWord,
   searchQuery,
+  vocabHighlights,
   onHover,
   onTextLayerState
 }: PdfPageProps): JSX.Element {
@@ -70,6 +72,8 @@ export function PdfPage({
   const [indexVersion, setIndexVersion] = useState(0)
   const [highlightRects, setHighlightRects] = useState<Rect[]>([])
   const [searchRects, setSearchRects] = useState<Rect[]>([])
+  const [vocabLearningRects, setVocabLearningRects] = useState<Rect[]>([])
+  const [vocabLearnedRects, setVocabLearnedRects] = useState<Rect[]>([])
 
   // Load the lightweight page proxy once. Canvas/text work is deferred until
   // the page is near the viewport.
@@ -240,6 +244,43 @@ export function PdfPage({
     }
   }, [searchQuery, indexVersion])
 
+  // Vocabulary highlights for saved words on this page.
+  useEffect(() => {
+    const index = indexRef.current
+    if (!index || !vocabHighlights || vocabHighlights.length === 0) {
+      setVocabLearningRects([])
+      setVocabLearnedRects([])
+      return
+    }
+    const wordMap = new Map<string, 'learning' | 'learned'>()
+    for (const item of vocabHighlights) {
+      const clean = item.word.trim().toLowerCase()
+      if (clean.length >= 2 && !wordMap.has(clean)) {
+        wordMap.set(clean, item.status)
+      }
+    }
+    if (wordMap.size === 0) {
+      setVocabLearningRects([])
+      setVocabLearnedRects([])
+      return
+    }
+
+    const learning: Rect[] = []
+    const learned: Rect[] = []
+    for (const w of index.words) {
+      const clean = w.lookupText.trim().toLowerCase()
+      const status = wordMap.get(clean)
+      if (!status) continue
+      if (status === 'learning') {
+        learning.push(...w.rects)
+      } else {
+        learned.push(...w.rects)
+      }
+    }
+    setVocabLearningRects(learning)
+    setVocabLearnedRects(learned)
+  }, [vocabHighlights, indexVersion])
+
   const dimensions = {
     width: (pageSize?.width ?? fallbackSize.width) * scale,
     height: (pageSize?.height ?? fallbackSize.height) * scale
@@ -316,6 +357,30 @@ export function PdfPage({
         <>
           <canvas ref={canvasRef} aria-hidden />
           <div className="pdf-highlight-layer" aria-hidden>
+            {vocabLearningRects.map((rect, index) => (
+              <div
+                key={`vl-${index}`}
+                className="word-highlight vocab-learning"
+                style={{
+                  left: rect.left,
+                  top: rect.top,
+                  width: rect.width,
+                  height: rect.height
+                }}
+              />
+            ))}
+            {vocabLearnedRects.map((rect, index) => (
+              <div
+                key={`vd-${index}`}
+                className="word-highlight vocab-learned"
+                style={{
+                  left: rect.left,
+                  top: rect.top,
+                  width: rect.width,
+                  height: rect.height
+                }}
+              />
+            ))}
             {searchRects.map((rect, index) => (
               <div
                 key={`search-${index}`}

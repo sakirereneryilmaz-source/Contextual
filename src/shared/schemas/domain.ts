@@ -132,6 +132,12 @@ export const OpenPdfResultSchema = z.object({
 })
 export type OpenPdfResult = z.infer<typeof OpenPdfResultSchema>
 
+export const CreateDocumentFromTextSchema = z.object({
+  title: z.string().trim().min(1).max(300),
+  text: z.string().trim().min(1).max(2_000_000)
+})
+export type CreateDocumentFromTextInput = z.infer<typeof CreateDocumentFromTextSchema>
+
 export const DocumentMetadataUpdateSchema = z.object({
   documentId: z.number().int().positive(),
   pageCount: z.number().int().min(1).max(100_000),

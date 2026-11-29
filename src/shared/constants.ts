@@ -50,6 +50,7 @@ export const IPC = {
   appInfo: 'app:info',
   openPdf: 'dialog:open-pdf',
   documentsOpenPath: 'documents:open-path',
+  documentsCreateFromText: 'documents:create-from-text',
   openDataFolder: 'app:open-data-folder',
   appSaveFile: 'app:save-file',
   documentsList: 'documents:list',
