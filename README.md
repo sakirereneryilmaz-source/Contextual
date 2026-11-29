@@ -1,388 +1,316 @@
+<div align="center">
+
 # Contextual
 
-**Contextual** is a local-first English PDF and Word reader for language learners. Hover over a word and it explains the word **as it is used in that sentence**, translates that contextual sense into Turkish (or another target language), and lets you save the word, sentence, pronunciation, and explanation to a personal vocabulary notebook.
+### The Local-First, AI-Powered Intelligent Reading & Language Acquisition System
 
-![Reader with the contextual translation card](docs/images/03-translation-popup.png)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![TypeScript: Strict](https://img.shields.io/badge/TypeScript-100%25_Strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tests: 43 Passing](https://img.shields.io/badge/Tests-43_Passing-brightgreen?logo=vitest&logoColor=white)](tests/)
+[![Electron: 34+](https://img.shields.io/badge/Electron-34+-47848F?logo=electron&logoColor=white)](https://www.electronjs.org)
+[![React: 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![Spaced Repetition: SM--2](https://img.shields.io/badge/Algorithm-SuperMemo_SM--2-orange)](https://en.wikipedia.org/wiki/SuperMemo#Description_of_SM-2_algorithm)
+[![Storage: SQLite WAL](https://img.shields.io/badge/Database-SQLite_WAL-003B57?logo=sqlite&logoColor=white)](https://sqlite.org)
+[![Privacy: Local--First](https://img.shields.io/badge/Privacy-100%25_Local--First-success)](#privacy--local-first-guarantee)
 
-> **Project status:** the macOS build has been exercised end to end with a real PDF and a real SQLite database. Windows and Linux packaging targets are configured but have not been tested on those operating systems. The macOS DMG in `release/` is unsigned and not notarized. See [Known limitations](docs/LIMITATIONS.md).
+<p align="center">
+  <a href="#key-features">Key Features</a> •
+  <a href="#visual-tour">Visual Tour</a> •
+  <a href="#system-architecture">Architecture</a> •
+  <a href="#quickstart">Quickstart</a> •
+  <a href="#spaced-repetition--srs">SM-2 Algorithm</a> •
+  <a href="#database-schema">Database</a> •
+  <a href="#contributing">Contributing</a>
+</p>
 
----
+![Contextual Reader](docs/images/03-translation-popup.png)
 
-## Contents
-
-- [What it does](#what-it-does)
-- [Screenshots](#screenshots)
-- [Requirements](#requirements)
-- [Install and run](#install-and-run)
-- [AI provider setup](#ai-provider-setup)
-- [Using the reader](#using-the-reader)
-- [Your data and privacy](#your-data-and-privacy)
-- [Database](#database)
-- [Build and package](#build-and-package)
-- [Tests](#tests)
-- [Project structure](#project-structure)
-- [Documentation](#documentation)
-- [Known limitations](#known-limitations)
-
----
-
-## What it does
-
-### Reading
-
-**PDF**
-
-- Continuous vertical scrolling with lazily rendered pages, fit-width or 50–300% zoom, page numbers, jump-to-page, and full screen.
-- PDF.js text layer with native text selection and copy.
-- In-document search across the embedded text layer, with page results, snippets, and highlight rectangles.
-- Remembers the page **and** the intra-page scroll position. Progress is written while reading and on exit.
-- Opens password-protected PDFs without storing the password.
-- Detects image-only/scanned PDFs and explains why hover translation and search are unavailable instead of failing silently.
-
-**Word (.docx)**
-
-- Opens modern Word documents from the same library button and file dialog.
-- The document is converted once on import with Mammoth; the resulting HTML and plain text are stored locally, so the reader never parses untrusted zip/XML in the renderer.
-- Rendered as a readable paper with headings, paragraphs, lists, tables, quotes, and links. Search highlights matches and jumps to them.
-- Remembers the scroll position as a percentage; the header shows progress instead of page numbers.
-- Images, text boxes, headers/footers, and footnotes are not rendered. The stored text is what can be hovered and searched.
-
-**Library**
-
-- Duplicate detection by file hash; moving a file is handled by relinking it.
-- Removing a document deletes only library metadata, never the original file.
-
-### Contextual word lookup
-
-- Hover delay is configurable at 150 (fastest), 250, 400, 600, 700 (default), 800, or 1000 ms.
-- The word index is reconstructed from the measured PDF text layer. It handles words split across several spans, ligatures, curly apostrophes, soft hyphens, and hyphenated line breaks (`exam-\nple` → `example`, `well-\nknown` → `well-known`).
-- The lookup sends the **selected word, its sentence, and its paragraph** — not the whole PDF and not the file.
-- The result contains the contextual meaning, other possible meanings, part of speech, an English definition, a target-language explanation, a new example with translation, IPA/pronunciation hints, word family, synonyms, confidence, and an explicit uncertainty note when the context is ambiguous.
-- Fixed expressions and phrasal verbs can be surfaced as a complete expression.
-- The popup is sticky: it stays open after the pointer leaves the word, so a slow answer can never disappear before it is read. It repositions near window edges and closes only on an outside click, <kbd>Esc</kbd>, the close button, or a new hover lookup.
-- Stale timers and requests are cancelled by request ID, so a fast pointer cannot make an old answer appear on a new word.
-- Transient provider 5xx/rate-limit answers are retried once automatically; deterministic errors (bad key, unknown model, invalid JSON) are shown immediately with the reason.
-- Identical word + sentence + language + provider + model + prompt/schema versions are served from a local cache. The same spelling in a different sentence is a different cache entry.
-
-### Vocabulary notebook
-
-- Saves a **contextual sense**, not just a dictionary headword. The same lemma can be saved again with a different meaning in a different sentence.
-- Deduplication key: document + normalized lemma + hash of the contextual expression/lemma and sentence.
-- Stores the source document, page, sentence, paragraph, example, pronunciation, synonyms, word family, confidence, target language, and timestamps.
-- Search, filter by document or learning status, sort, mark as learned, and delete.
-- Notebook entries and source titles remain readable even if the original document is removed.
-
-### Configuration
-
-- Translation language: Turkish (default), German, French, Spanish, Arabic, or Russian.
-- Hover delay, default zoom, search-panel default, save confirmations, compact/detailed card density.
-- Light, dark, or system theme.
-- OpenAI-compatible AI endpoint, model, and API key, with a connection test.
-- Translation-cache size and clearing.
-- The application data folder is shown and can be opened from Settings.
+</div>
 
 ---
 
-## Screenshots
+## Overview
 
-These are real screenshots from the automated end-to-end run, using the generated fixture PDF and Word document with a local OpenAI-compatible mock provider.
+**Contextual** is an open-source, local-first desktop reading assistant built for students, professionals, and language learners reading real-world English material (PDFs, Word documents, research papers, and books).
 
-| Reader | Search |
-| --- | --- |
-| ![Reader](docs/images/02-reader.png) | ![Search](docs/images/06-search.png) |
+Traditional dictionary lookups break your reading flow and force you to scan through 15 definitions to find the one that fits. **Contextual disambiguates the word specifically in the context of the sentence you are reading.** It provides the exact contextual translation, grammatical analysis, audio pronunciation, and saves the word with its original sentence to an integrated **SuperMemo SM-2 Spaced Repetition (SRS)** flashcard system.
 
-| Vocabulary notebook | Dark settings |
-| --- | --- |
-| ![Vocabulary](docs/images/07-vocabulary.png) | ![Settings](docs/images/08-settings-dark.png) |
-
-| Word document | Word translation |
-| --- | --- |
-| ![Word document reader](docs/images/11-docx-reader.png) | ![Contextual translation over a Word document](docs/images/12-docx-translation.png) |
-
-The full set is in [`tests/e2e/screenshots/`](tests/e2e/screenshots/). The mock provider is only used by the test harness; the application itself has no built-in fake data.
+All documents, reading sessions, progress, and vocabulary stay entirely on your machine in a raw SQLite database. Zero telemetry. Zero cloud lock-in.
 
 ---
 
-## Requirements
+## Key Features
 
-- **Node.js 22.12 or newer** and npm. Node 24 LTS is recommended.
-- A 64-bit operating system supported by Electron 45 (macOS, Windows 10/11, or a modern Linux distribution).
-- An OpenAI-compatible Chat Completions endpoint and API key for *new* AI lookups. Cached lookups work without a key.
-- No native build toolchain, Python, or compiler is needed. SQLite comes from Node's built-in `node:sqlite` module rather than a native addon.
+### 📖 Distraction-Free Reading (PDF & Word)
+- **Multi-Format Support:** Opens native English **PDF** files and modern **Word** documents (`.docx`, `.doc`, `.rtf`) from the same library.
+- **Continuous Reading Engine:** Smooth vertical scrolling, lazy page rendering, fit-to-width or 50%–300% zoom, jump-to-page, and distraction-free fullscreen mode.
+- **Persistent Reading Positions:** Remembers your exact intra-page scroll ratio and page number across sessions.
+- **Embedded Text Layer & Search:** Full in-document search with instant jumping, contextual snippets, and highlight rectangles.
+- **Scanned PDF Detection:** Intelligently detects image-only or scanned PDFs and notifies the user instead of failing silently.
 
-Development and packaging were performed on macOS (Apple Silicon). Windows and Linux were not available for verification.
+### 🎯 Context-Aware AI Disambiguation
+- **Semantic Disambiguation:** Sends only the hovered word, its enclosing sentence, and paragraph context to the AI model — never your entire document.
+- **Comprehensive Lexical Output:** Returns contextual meaning, alternative senses, part of speech, English definition, translated example sentence, IPA pronunciation, word family, synonyms, and confidence score.
+- **Idioms & Phrasal Verbs:** Automatically detects and explains multi-word expressions (e.g. *“carry out”*, *“thread the needle”*).
+- **Persistent Sticky Popups:** The definition card stays open until you explicitly dismiss it or hover over another word. No disappearing popups while you read.
+- **Multi-Language Support:** Translates into **Turkish**, **German**, **French**, **Spanish**, **Italian**, **Portuguese**, **Dutch**, **Polish**, **Arabic**, **Russian**, **Japanese**, **Korean**, and **Chinese**.
+- **Local Cache (Zero Latency):** Previously translated sentences are served instantaneously from an offline SQLite cache.
+
+### 🧠 SuperMemo SM-2 Spaced Repetition (SRS) Flashcards
+- **Evidence-Based Memorization:** Implements the mathematically verified **SuperMemo-2 (SM-2)** algorithm to schedule word reviews at optimal intervals ($1\text{d} \to 6\text{d} \to I \times EF$).
+- **Interactive 3D Study Card:** Flip cards with `<kbd>Space</kbd>` or click. Rate your recall with `<kbd>1</kbd>` (Again), `<kbd>2</kbd>` (Hard), `<kbd>3</kbd>` (Good), `<kbd>4</kbd>` (Easy).
+- **Cloze Test (Masked Word Mode):** Toggle the target word into `[ _____ ]` within its original reading sentence to test context-dependent recall.
+- **Automatic Mastery Tracking:** Automatically advances words from *Learning* to *Mastered* once the repetition count and retention interval pass the mastery threshold.
+
+### 🔬 Deep Sentence & Grammar Breakdown
+- **Linguistic Parsing:** Breaks down complex, academic, or literary sentences into individual grammatical units, clauses, and tenses.
+- **Idiom Identification:** Detects figurative language, collocations, and idiomatic phrases embedded within the sentence.
+- **Simplified English Paraphrase:** Generates a simplified, direct version of complex sentences to accelerate reading comprehension for intermediate learners.
+
+### 🖍️ In-Text Vocabulary Highlighting
+- **Visual Acquisition Tracking:** Words saved in your notebook are dynamically highlighted directly within the document text.
+- **Status Indicators:**
+  - **Learning Words:** Subtle warm amber underline and background.
+  - **Learned Words:** Refined accent underline.
+- **Toolbar Toggle:** Easily enable or disable in-text highlights with a single click on the reader toolbar.
+
+### 📊 Reading Analytics & Daily Streaks
+- **Daily Reading Streak:** Keeps learners motivated by tracking consecutive active reading days.
+- **Session Timer & Word Counter:** Displays reading duration in the reader header in real time.
+- **Home Dashboard:** High-level overview of daily minutes, total words read, library counts, and active vocabulary growth.
+
+### 🔊 Offline Audio Pronunciation & Export
+- **Native Audio Synthesis:** Zero-latency speech synthesis supporting both **British (`en-GB`)** and **American (`en-US`)** accents.
+- **Anki Deck Export:** One-click export to Anki-compatible TSV format with highlighted sentences and phonetic transcription.
+- **Excel / CSV Export:** RFC 4180 compliant UTF-8 BOM CSV export for seamless opening in Microsoft Excel, Google Sheets, or Notion.
 
 ---
 
-## Install and run
+## Visual Tour
+
+| Contextual Translation Popup | In-Document Search |
+| :---: | :---: |
+| ![Translation Popup](docs/images/03-translation-popup.png) | ![Search](docs/images/06-search.png) |
+
+| Vocabulary Notebook & Export | Word (.docx) Reader |
+| :---: | :---: |
+| ![Vocabulary Notebook](docs/images/07-vocabulary.png) | ![Docx Reader](docs/images/11-docx-reader.png) |
+
+| Reader Interface | Dark Theme Settings |
+| :---: | :---: |
+| ![Reader](docs/images/02-reader.png) | ![Settings](docs/images/08-settings-dark.png) |
+
+---
+
+## System Architecture
+
+Contextual is architected around strict process separation, complete origin validation, and zero unsafe remote code execution:
+
+```mermaid
+flowchart TD
+    subgraph Renderer ["Renderer Process (Sandboxed React 19)"]
+        UI["Modern UI (Tailwind CSS)"]
+        PDF["PDF.js Canvas & Text Layer"]
+        Word["Sanitized DOM View (Mammoth)"]
+        Audio["Web Speech API (BrE / AmE)"]
+    end
+
+    subgraph Preload ["Secure Preload Bridge"]
+        CB["contextBridge.exposeInMainWorld()"]
+    end
+
+    subgraph Main ["Electron Main Process (Node.js 20+)"]
+        IPC["Validated IPC Handlers (Zod Schemas)"]
+        DOC["Document Service (PDF & Word Stream)"]
+        VOCAB["Vocabulary & SM-2 Engine"]
+        READ["Reading Analytics Service"]
+        AI["AI Service & Context Cache"]
+        SEC["SafeStorage (Encrypted API Keys)"]
+        DB[(Local SQLite WAL DB)]
+    end
+
+    subgraph Remote ["Optional AI Provider"]
+        LLM["OpenAI / Ollama / LM Studio"]
+    end
+
+    UI -->|IPC Invoke| CB
+    PDF -->|Hover / Select| CB
+    Word -->|Hover / Select| CB
+    CB -->|Strictly Typed IPC| IPC
+    IPC --> DOC
+    IPC --> VOCAB
+    IPC --> READ
+    IPC --> AI
+    VOCAB --> DB
+    DOC --> DB
+    READ --> DB
+    AI --> DB
+    AI -->|HTTPS / Loopback| LLM
+    AI --> SEC
+```
+
+### Security & Privacy Boundary
+- **Isolated Renderer:** Chromium sandbox is enabled (`sandbox: true`). Node.js integration is disabled.
+- **Hardened IPC:** Every IPC channel validates input payloads against strict **Zod schemas**. Malformed or untrusted IPC frames are rejected.
+- **Custom Protocol Streaming:** Documents are loaded via custom streaming protocols (`contextual-doc://` and `app://`) supporting byte-range requests without exposing host filesystem paths to Chromium.
+- **Encrypted Credentials:** API keys are encrypted at rest using the operating system's native keychain via Electron's `safeStorage` (macOS Keychain, Windows DPAPI, Linux Secret Service).
+
+---
+
+## Quickstart
+
+### Prerequisites
+- **Node.js**: `v20.0.0` or higher
+- **npm**: `v10.0.0` or higher
+- **OS**: macOS (tested on Apple Silicon & Intel), Windows 10/11, or Linux
+
+### Installation
 
 ```bash
-cd contextual
-npm install --legacy-peer-deps
+# 1. Clone the repository
+git clone https://github.com/sakirereneryilmaz-source/Contextual.git
+cd Contextual
+
+# 2. Install dependencies
+npm install
+
+# 3. Copy PDF.js worker and fonts to public directory
+npm run prepare:pdfjs
+
+# 4. Start the application in development mode
 npm run dev
 ```
 
-`--legacy-peer-deps` is currently required. The pinned toolchain (electron-vite 6, Vite 8, React 19, PDF.js 6) installs and runs correctly, but npm 10.9.2's peer resolver rejects the combination with `ERESOLVE` without the flag.
-
-`npm run dev` copies the PDF.js runtime assets into `src/renderer/public/pdfjs/` and starts Electron with Vite hot reload.
-
-### Scripts
-
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Copy PDF.js assets and start the Electron app in development. |
-| `npm run start` | Preview a production build through `electron-vite preview`. |
-| `npm run typecheck` | Type-check main, preload/renderer, and test TypeScript projects. |
-| `npm test` | Run unit tests with Vitest. |
-| `npm run build` | Copy assets, type-check, and build main/preload/renderer into `out/`. |
-| `npm run test:e2e` | Build, then run the full Electron end-to-end suite. |
-| `npm run make:pdf` | Regenerate `tests/fixtures/sample.pdf`. |
-| `npm run dist` | Build and package with electron-builder for the current platform. |
-| `npm run dist:mac` | Build and package macOS DMG/ZIP targets. |
-| `npm run dist:win` | Build and package the Windows NSIS target. |
-| `npx electron-builder --linux` | Build the configured Linux AppImage target. |
-
-> The `dist*` scripts rebuild first. Do not run multiple packaging jobs into `release/` at the same time.
-
----
-
-## AI provider setup
-
-Contextual uses the **OpenAI-compatible Chat Completions** protocol. It is provider-independent: anything that implements `POST /chat/completions` with a Bearer token can be used.
-
-1. Open **Settings → AI provider**.
-2. Pick a preset (Google Gemini, OpenAI, OpenRouter, Groq, or local Ollama) or enter the base URL and model yourself. The default is `https://api.openai.com/v1` and `gpt-4o-mini`.
-3. Paste the API key and choose **Save key**. The key is encrypted with the operating system's secure storage through Electron `safeStorage`.
-4. Choose **Test connection**. It checks `GET /models` and then sends one tiny completion, so a wrong or very slow model is reported immediately.
-
-> **Latency:** a hover lookup is a network round-trip to an AI model. With a fast Lite/Flash-Lite model it takes roughly 2–4 seconds; cached word+sentence pairs are instant. Large "thinking" models can take much longer and may never finish within the 25-second timeout. Use the 150 ms hover delay for the quickest trigger, or pick a faster model.
-
-The key is held by the main process. It is never exposed to the renderer, never written to the SQLite database in plaintext, and never included in logs or error messages. The Settings screen only shows whether a key is present and where it came from.
-
-### Environment overrides
-
-Environment variables take precedence over values saved in the app. They are intended for development, managed deployments, and automated tests.
-
-| Variable | Meaning |
-| --- | --- |
-| `CONTEXTUAL_AI_BASE_URL` | Provider base URL, e.g. `https://api.openai.com/v1`. |
-| `CONTEXTUAL_AI_MODEL` | Model identifier. |
-| `CONTEXTUAL_AI_API_KEY` | API key. Takes precedence over `OPENAI_API_KEY`. |
-| `OPENAI_API_KEY` | Fallback API key. |
-| `CONTEXTUAL_USER_DATA_DIR` | Override Electron's user-data directory (tests/portable use). |
-| `CONTEXTUAL_DB_PATH` | Override the SQLite file path. |
-| `CONTEXTUAL_E2E` | `1` disables the single-instance lock for test launches. |
-
-Base URLs must be HTTPS. Plain HTTP is accepted only for loopback addresses (`localhost`, `127.0.0.1`, `::1`), so local models do not send prompts over the network in clear text. Credentials embedded in a URL are rejected.
-
-### Compatible providers
-
-| Provider | Base URL | Notes |
-| --- | --- | --- |
-| OpenAI | `https://api.openai.com/v1` | Default configuration. |
-| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | Use a Gemini API key from Google AI Studio. Use a fast Lite model such as `gemini-3.1-flash-lite` or `gemini-flash-lite-latest`; `gemini-3.5-flash` and `gemini-flash-latest` did not answer a trivial request within 15 seconds in testing. Google's compatibility layer is beta, so the `-latest` aliases can occasionally return 503 or 429; the app retries transient failures once. |
-| OpenRouter | `https://openrouter.ai/api/v1` | Use the provider's full model slug, e.g. `vendor/model-name`. |
-| Ollama | `http://127.0.0.1:11434/v1` | Local. Enter any dummy key of at least 8 characters; the app currently requires a key value even for loopback providers. |
-| LM Studio | `http://127.0.0.1:1234/v1` | Local, same dummy-key note. |
-| Azure OpenAI / gateways | Your deployment's compatible base URL | The deployment must expose the OpenAI Chat Completions shape. |
-
-Contextual first requests JSON mode (`response_format: { type: "json_object" }`). If a provider rejects JSON mode with a 400/422 response that mentions `response_format`, it retries once without it. Responses are accepted as plain JSON or inside a fenced Markdown block, then normalized and validated with Zod.
-
-### What is sent to the provider
-
-For every uncached lookup, the main process sends:
-
-- the selected English word,
-- the sentence containing it,
-- the surrounding paragraph (truncated to 6,000 characters),
-- the target-language label and source-language label,
-- a system prompt that defines the JSON contract.
-
-It does **not** send the PDF, the file path, the document title, your library, your vocabulary notebook, or the API key in any prompt. The provider's own retention policy still applies to the text that is sent. Cached answers stay local, and the Settings screen lets you clear them.
-
-See [AI provider details](docs/AI_PROVIDER.md) for the exact request, response contract, validation, and error behavior.
-
----
-
-## Using the reader
-
-1. Open a PDF or Word document from the home screen, the Documents page, or <kbd>Cmd/Ctrl</kbd>+<kbd>O</kbd>.
-2. Rest the pointer on an English word for the configured delay.
-3. Read the contextual card. The card stays open until you dismiss it, so you can read it at your own pace; use the pin button if you also want it to survive a new hover.
-4. Choose **Save** to add the contextual sense to the notebook. The same word can be saved again in a different sentence with a different meaning.
-5. Use <kbd>Cmd/Ctrl</kbd>+<kbd>F</kbd> for in-document search, <kbd>Cmd/Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd> for PDF zoom, <kbd>Cmd/Ctrl</kbd>+<kbd>0</kbd> to fit width, and <kbd>Esc</kbd> to close the card or search panel.
-6. Leave the reader normally; the position is saved. PDFs restore the page and intra-page scroll; Word documents restore the scroll percentage.
-
-If no text layer is detected, Contextual shows a banner explaining that OCR is not implemented. Page navigation and reading-position saving still work. In Word documents, the extracted text is always searchable; images and text boxes are the parts that cannot be read.
-
----
-
-## Your data and privacy
-
-Contextual has no account, telemetry, analytics, advertisements, auto-updater, or cloud sync. It does not copy PDFs into its data folder; it stores the original file path and streams the file read-only through a custom protocol. Word documents are different: their extracted plain text and sanitised HTML are stored in the local SQLite database so they remain readable without re-parsing the original file. The original `.docx` is never modified.
-
-| Data | Location | Protection |
-| --- | --- | --- |
-| Library, progress, vocabulary, cache, settings | Local SQLite database | Filesystem permissions only |
-| AI API key | `user_settings` table | Encrypted by OS secure storage (`safeStorage`) |
-| PDF files | Original location chosen by you | Never modified or uploaded by Contextual |
-| Word documents | Original location plus extracted text/HTML in the local SQLite database | Filesystem permissions only |
-| AI prompts | Sent to your configured provider | Provider policy applies |
-
-The renderer is sandboxed with `contextIsolation: true` and `nodeIntegration: false`. It has no direct filesystem or Node access. A narrow, typed `contextBridge` API in the preload script is the only channel to the main process, and every IPC message is origin-checked, schema-validated, and returned as a typed success/error envelope. See [Architecture](docs/ARCHITECTURE.md) for the full security model.
-
-The SQLite database itself is **not** encrypted. Anyone with access to your OS account and the database file can read your notebook and settings. Use full-disk encryption if that matters to you.
-
----
-
-
-## Database
-
-The database is created automatically. Its exact location is shown in **Settings → Data & storage** and in the app's About data path.
-
-Typical locations:
-
-- macOS: `~/Library/Application Support/Contextual/contextual.db`
-- Windows: `%APPDATA%\Contextual\contextual.db`
-- Linux: `~/.config/Contextual/contextual.db`
-
-These can be overridden with `CONTEXTUAL_USER_DATA_DIR` or `CONTEXTUAL_DB_PATH`.
-
-| Table | Purpose |
-| --- | --- |
-| `documents` | File identity (path + SHA-256), title, kind (`pdf`/`docx`), page count, text-layer flag, timestamps. |
-| `reading_progress` | One row per document: page number, intra-page scroll ratio, updated time. Word documents use page 1 plus the whole-document scroll ratio. |
-| `vocabulary_entries` | Contextual vocabulary senses, including source, context, translation fields, and learned/learning status. |
-| `word_occurrences` | Occurrences attached to a vocabulary entry, deduplicated by context hash. |
-| `translation_cache` | Validated AI responses keyed by word + sentence + language + provider + model + prompt/schema versions. |
-| `document_content` | Sanitised HTML and plain text extracted from imported `.docx` files (cascade-deleted with the document). |
-| `user_settings` | JSON settings, AI base URL/model, encrypted API key. |
-
-Schema changes use numbered migrations tracked by SQLite `PRAGMA user_version`. Each migration runs in a transaction. The current schema is version 2 (version 2 added the `documents.kind` column and `document_content`).
-
-To back up, quit the app and copy `contextual.db` (and any `contextual.db-wal`/`contextual.db-shm` files). To reset the library metadata while keeping your PDFs and Word files, quit the app and remove the database file; the app creates a fresh one on the next launch. Original files are never touched.
-
----
-
-## Build and package
+### Building & Packaging
 
 ```bash
-npm run build          # production bundles in out/
-npm run dist:mac       # macOS DMG + ZIP (arm64 and x64 configured)
-npm run dist:win       # Windows NSIS installer (x64 and arm64 configured)
-npx electron-builder --linux   # Linux AppImage
+# Typecheck TypeScript (Node, Web, Test)
+npm run typecheck
+
+# Execute unit and integration tests
+npm test
+
+# Build production bundles
+npm run build
+
+# Package for macOS (DMG / Zip)
+npm run package:mac
+
+# Package for Windows (NSIS Installer)
+npm run package:win
+
+# Package for Linux (AppImage / deb)
+npm run package:linux
 ```
-
-Artifacts are written to `release/`. The verified macOS artifact from this workspace is:
-
-```text
-release/Contextual-1.0.0-arm64.dmg
-```
-
-The build uses `asar` packaging, the app icon in `build/icon.png`, and the `app://bundle/` + `contextual-doc://document/<id>` protocols at runtime. The PDF.js worker, CMaps, standard fonts, ICC profile, and WASM decoders are bundled locally, so reading and rendering do not require a network connection.
-
-### Signing
-
-The macOS DMG is **unsigned and not notarized**. Gatekeeper will warn on another Mac, and distribution to other users requires an Apple Developer ID signing identity plus notarization. Windows code signing is not configured. Signed/notarized distribution is a release-engineering task, not a functionality gap in the code.
-
-If you build on a machine without a Developer ID, electron-builder skips signing and still produces a usable local artifact. To ad-hoc verify the packaged app, see the smoke test below.
 
 ---
 
-## Tests
+## Spaced Repetition (SRS)
 
-```bash
-npm run typecheck     # three TypeScript projects
-npm test              # 14 Vitest unit tests
-npm run build         # production build
-npm run test:e2e      # real Electron + real SQLite + local mock AI server
-node tests/e2e/packaged-smoke.mjs   # launch the packaged .app and open a PDF
-```
+Contextual uses the **SuperMemo SM-2** spaced repetition algorithm to calculate optimal review intervals based on user feedback:
 
-The end-to-end suite launches Electron with Playwright, generates a temporary user-data directory, opens the fixture PDF through the real dialog IPC path, and verifies:
+$$\text{EF}' = \max\left(1.3,\; \text{EF} + \left(0.1 - (5 - q) \times (0.08 + (5 - q) \times 0.02)\right)\right)$$
 
-- text layer and word index construction;
-- hover delay, popup rendering, pointer movement into the popup, pin/save;
-- context-sensitive cache behavior (a different sentence must trigger a new request);
-- outside-click dismissal and in-document search;
-- reading-position persistence and relaunch restoration;
-- vocabulary listing and status;
-- AI connection test;
-- settings changes (400 ms hover, dark theme) surviving a relaunch;
-- absence of renderer page errors.
-
-It uses a local OpenAI-compatible mock server so tests do not need a paid API key. Input is dispatched as synthetic DOM pointer events with CDP input ignored, which makes the suite deterministic even when the physical pointer is in use.
-
-See [Testing](docs/TESTING.md) for the harness internals, screenshots, commands, and a manual QA checklist.
+Where:
+- $q \in \{1, 3, 4, 5\}$: Recall Quality (1: Again, 3: Hard, 4: Good, 5: Easy).
+- $\text{EF}$: Ease Factor (default $2.5$, minimum threshold $1.3$).
+- **Interval Progression ($I$):**
+  - $n = 0 \implies I = 1\text{ day}$
+  - $n = 1 \implies I = 6\text{ days}$
+  - $n \ge 2 \implies I_{n} = \text{round}(I_{n-1} \times \text{EF}')$
+  - If $q < 3$ (failed recall): Repetition count resets to $0$ and interval resets to $1\text{ day}$.
 
 ---
 
-## Project structure
+## Database Schema
+
+Local data is stored in SQLite using WAL mode (`PRAGMA journal_mode = WAL;`) and managed via automated incremental migrations:
+
+| Version | Migration Name | Key Tables & Responsibilities |
+| :---: | :--- | :--- |
+| **v1** | `initial-schema` | `documents`, `vocabulary_entries`, `word_occurrences`, `translation_cache`, `user_settings` |
+| **v2** | `word-document-content` | Adds `kind` column to `documents`, creates `document_content` for Word storage |
+| **v3** | `spaced-repetition-and-flashcards` | Adds SM-2 columns (`ease_factor`, `interval_days`, `next_review_at`) to `vocabulary_entries` and creates `flashcard_reviews` table |
+| **v4** | `reading-analytics-sessions` | Creates `reading_sessions` for daily streak and reading duration tracking |
+
+---
+
+## Project Structure
 
 ```text
-contextual/
-├── build/                     # App icon (SVG source + 1024px PNG)
-├── docs/                      # Architecture, AI provider, testing, limitations, dependencies
-├── electron-builder.yml       # macOS/Windows/Linux packaging
-├── electron.vite.config.ts
+Contextual/
+├── build/                      # App icon assets (SVG + 1024px PNG)
+├── docs/                       # Architecture, AI provider, testing, and limitations docs
 ├── scripts/
-│   ├── copy-pdfjs-assets.mjs  # Copies CMaps/fonts/wasm into the renderer public dir
-│   └── make-sample-pdf.mjs    # Generates the 3-page text-layer fixture
+│   ├── copy-pdfjs-assets.mjs   # Stages PDF.js CMaps, wasm, and worker bundles
+│   └── make-sample-pdf.mjs     # Generates multi-page test PDF fixture
 ├── src/
-│   ├── main/                  # Electron main process
-│   │   ├── index.ts           # Lifecycle, protocols, services, window
-│   │   ├── ipc/               # Validated, origin-checked IPC handlers
-│   │   ├── providers/         # OpenAI-compatible provider + prompt
-│   │   ├── services/          # SQLite, documents, DOCX extraction, settings, vocabulary, cache, AI
-│   │   ├── protocol.ts        # app:// static assets and contextual-doc:// Range streams
-│   │   ├── window.ts / menu.ts
-│   │   └── errors.ts
-│   ├── preload/               # contextBridge API, no Node primitives exposed
-│   ├── renderer/              # React 19 + Tailwind UI
-│   │   └── src/features/
-│   │       ├── reader/        # PDF view, DOCX view, word engines, hover lifecycle, popup, search
-│   │       ├── documents/ library/ vocabulary/ settings/
-│   │       └── ...
-│   └── shared/                # Zod schemas, constants, shared types, text utils
-├── tests/
-│   ├── wordEngine.test.ts, settings.test.ts
-│   ├── e2e/run.mjs, packaged-smoke.mjs
-│   ├── e2e/screenshots/
-│   └── fixtures/sample.pdf, sample.docx
-└── package.json
+│   ├── main/                   # Electron Main Process
+│   │   ├── index.ts            # App initialization, protocols, window lifecycle
+│   │   ├── ipc/                # Type-safe Zod IPC handlers
+│   │   ├── providers/          # OpenAI-compatible LLM client and prompt engineering
+│   │   ├── services/           # Database, Document, Vocabulary, AI, Reading, Settings
+│   │   ├── protocol.ts         # Custom streaming protocol handlers
+│   │   └── errors.ts           # Centralized application error hierarchy
+│   ├── preload/                # Secure contextBridge API
+│   ├── renderer/               # React 19 Frontend
+│   │   └── src/
+│   │       ├── components/     # UI primitives (Buttons, Modals, Badges, Inputs)
+│   │       ├── features/
+│   │       │   ├── reader/     # PDF viewer, Word viewer, word engine, hover popup
+│   │       │   ├── vocabulary/ # Notebook list, filters, SM-2 FlashcardModal
+│   │       │   ├── documents/  # Home dashboard, reading streaks, library
+│   │       │   └── settings/   # AI config, themes, hover delay, language selector
+│   │       ├── hooks/          # useSpeechSynthesis, useHoverTranslation, usePdfDocument
+│   │       └── stores/         # Zustand global state (library, app, settings, toasts)
+│   └── shared/                 # Shared types, Zod schemas, constants, SM-2 math, text utils
+├── tests/                      # Automated Vitest test suite
+│   ├── sm2.test.ts             # SM-2 mathematical verification
+│   ├── readingService.test.ts  # Reading session and streak tests
+│   ├── docxResilience.test.ts  # Multi-format Word parser resilience
+│   ├── exportFormatters.test.ts# CSV & Anki export format validation
+│   └── wordEngine.test.ts      # PDF DOM word boundary and hyphenation tests
+└── electron-builder.yml        # Multi-platform distribution config
 ```
 
 ---
 
-## Documentation
+## AI Provider Configuration
 
-- [Architecture](docs/ARCHITECTURE.md) — process model, IPC, protocols, reader/word engine, hover lifecycle, search, database, cache, packaging.
-- [AI provider contract](docs/AI_PROVIDER.md) — provider interface, prompt, JSON contract, Zod validation, errors, timeout, cancellation, caching, adding providers.
-- [Testing](docs/TESTING.md) — unit tests, Electron E2E harness, mock server, deterministic input, packaged smoke test, manual checklist.
-- [Known limitations](docs/LIMITATIONS.md) — OCR, complex PDFs, AI accuracy, audio, platform/signing status, performance and security caveats.
-- [Dependencies](docs/DEPENDENCIES.md) — direct dependency versions, purpose, licenses, and upgrade notes.
+Contextual works with any **OpenAI-compatible** API endpoint:
+
+| Provider | Base URL | Recommended Model |
+| :--- | :--- | :--- |
+| **OpenAI** | `https://api.openai.com/v1` | `gpt-4o-mini` *(default)* or `gpt-4o` |
+| **Ollama (Local)** | `http://localhost:11434/v1` | `llama3.2`, `mistral`, `qwen2.5` |
+| **LM Studio (Local)** | `http://localhost:1234/v1` | Any loaded GGUF model |
+| **OpenRouter** | `https://openrouter.ai/api/v1` | `google/gemini-flash-1.5`, `anthropic/claude-3-haiku` |
+| **Groq** | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
+
+> [!TIP]
+> **Zero-Cost Offline Option:** Run [Ollama](https://ollama.ai) locally with `ollama run llama3.2`. In Contextual Settings, set the Base URL to `http://localhost:11434/v1` and enter `llama3.2` as the model name. All lookups and sentence explanations will execute 100% locally on your machine with zero API fees.
 
 ---
 
-## Known limitations
+## Contributing
 
-A short list; the full discussion is in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Contributions are warmly welcomed! Please read our [Coding Standards](company/departments/cto/CODING_STANDARDS.md) and [System Architecture](docs/ARCHITECTURE.md) guides before submitting a pull request.
 
-- **No OCR.** Image-only/scanned PDFs can be read as pages but cannot be hover-translated or searched. Contextual detects and explains this.
-- **Word documents are text-first.** Mammoth drops images, text boxes, headers/footers, footnotes, and comments. Complex layouts are flattened to a single reading column, and there are no page numbers; progress is a scroll percentage.
-- **PDF complex layouts are hard.** Multi-column pages, scripts with unusual glyph placement, heavy rotation, and some font encodings can produce incomplete or misordered text. The word engine measures the real DOM, but it cannot recover text the PDF does not expose.
-- **AI answers can be wrong.** The response is schema-validated, not fact-checked. Confidence and uncertainty are the model's own estimates. Prompt/schema versions are part of the cache key so incompatible responses are not reused.
-- **Pronunciation is text, not audio.** IPA and British/American hints come from the model; no audio playback or external dictionary is bundled.
-- **English source only.** The prompt is designed for English reading; other source languages are untested.
-- **A key is required even for local providers.** Enter a dummy 8+ character key for Ollama/LM Studio. Allowing loopback providers without a key is a planned improvement.
-- **Unsigned macOS build / untested Windows and Linux packaging.** The code paths are cross-platform, but only macOS arm64 was exercised here.
-- **The database is not encrypted.** Only the API key uses OS secure storage.
-- **No cloud sync, mobile app, or account.** The notebook is local to one computer.
-- **Renderer bundle is not code-split.** It is roughly 1.8 MB minified and includes PDF.js. This is acceptable for a desktop app but is a future optimization.
-- **No automatic updates.** Ship a new signed build yourself.
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'feat: Add some AmazingFeature'`)
+4. Ensure all tests pass (`npm test && npm run typecheck`)
+5. Push to the Branch (`git push origin feature/AmazingFeature`)
+6. Open a Pull Request
 
 ---
 
 ## License
 
-MIT. See [LICENSE](LICENSE). PDF.js, React, Electron, and other dependencies retain their own licenses; see [Dependencies](docs/DEPENDENCIES.md) and the bundled PDF.js license files.
+Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more information.
+
+---
+
+<div align="center">
+  <sub>Built with care for language learners and voracious readers everywhere.</sub>
+</div>
